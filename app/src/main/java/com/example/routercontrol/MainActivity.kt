@@ -29,6 +29,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -42,6 +44,144 @@ import okhttp3.*
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
+
+// ==================== Typography ====================
+
+private val AppFontFamily = FontFamily(
+    Font(R.font.app_font_regular, FontWeight.Normal),
+    Font(R.font.app_font_medium, FontWeight.Medium),
+    Font(R.font.app_font_bold, FontWeight.Bold)
+)
+
+private val BaseTypo = Typography()
+private val AppTypography = Typography(
+    displayLarge = BaseTypo.displayLarge.copy(fontFamily = AppFontFamily),
+    displayMedium = BaseTypo.displayMedium.copy(fontFamily = AppFontFamily),
+    displaySmall = BaseTypo.displaySmall.copy(fontFamily = AppFontFamily),
+    headlineLarge = BaseTypo.headlineLarge.copy(fontFamily = AppFontFamily),
+    headlineMedium = BaseTypo.headlineMedium.copy(fontFamily = AppFontFamily),
+    headlineSmall = BaseTypo.headlineSmall.copy(fontFamily = AppFontFamily),
+    titleLarge = BaseTypo.titleLarge.copy(fontFamily = AppFontFamily),
+    titleMedium = BaseTypo.titleMedium.copy(fontFamily = AppFontFamily),
+    titleSmall = BaseTypo.titleSmall.copy(fontFamily = AppFontFamily),
+    bodyLarge = BaseTypo.bodyLarge.copy(fontFamily = AppFontFamily),
+    bodyMedium = BaseTypo.bodyMedium.copy(fontFamily = AppFontFamily),
+    bodySmall = BaseTypo.bodySmall.copy(fontFamily = AppFontFamily),
+    labelLarge = BaseTypo.labelLarge.copy(fontFamily = AppFontFamily),
+    labelMedium = BaseTypo.labelMedium.copy(fontFamily = AppFontFamily),
+    labelSmall = BaseTypo.labelSmall.copy(fontFamily = AppFontFamily)
+)
+
+// ==================== Localized Strings ====================
+
+private class Strings(val isAr: Boolean) {
+    val appTitle = "Nasr's home router"
+    val tabDashboard = if (isAr) "الرئيسية" else "Dashboard"
+    val tabDevices = if (isAr) "الأجهزة" else "Devices"
+    val tabWifi = if (isAr) "الواي فاي" else "Wi-Fi"
+
+    val loginSubtitle = if (isAr) "اتصل بشبكة الواي فاي ثم سجل الدخول" else "Connect to your Wi-Fi network and sign in"
+    val username = if (isAr) "اسم المستخدم" else "Username"
+    val routerPassword = if (isAr) "كلمة مرور الراوتر" else "Router Password"
+    val rememberPassword = if (isAr) "حفظ كلمة المرور على الموبايل" else "Remember password on device"
+    val signIn = if (isAr) "تسجيل الدخول" else "Sign In"
+    val connecting = if (isAr) "جاري الاتصال..." else "Connecting..."
+    val badCreds = if (isAr) "اسم المستخدم أو كلمة المرور غير صحيحة" else "Invalid username or password"
+    fun connErr(msg: String?) = if (isAr) "تعذر الاتصال بالراوتر: $msg" else "Connection error: $msg"
+
+    fun subtitle(online: Int, downMbps: String) =
+        if (isAr) "$online متصل • $downMbps Mbps" else "$online online • $downMbps Mbps"
+
+    val refreshed = if (isAr) "تم تحديث البيانات" else "Refreshed"
+    val sessionExpired = if (isAr) "انتهت الجلسة، سجل دخول مرة تانية" else "Session expired, please sign in again"
+    val locationNeeded = if (isAr) "محتاجين إذن الموقع عشان أندرويد يسمح بفحص شبكات الجيران" else "Location permission is required to scan nearby Wi-Fi networks"
+    val scanDone = if (isAr) "تم فحص القنوات بنجاح" else "Channel scan updated"
+
+    val lineTitle = if (isAr) "سرعة وجودة خط الإنترنت" else "Internet Line & Speed"
+    val download = if (isAr) "التحميل" else "Download"
+    val upload = if (isAr) "الرفع" else "Upload"
+    fun maxCap(mbps: String) = if (isAr) "أقصى تحمل: $mbps Mbps" else "Max capacity: $mbps Mbps"
+    val lineMode = if (isAr) "النوع" else "Mode"
+    val crcErrors = if (isAr) "أخطاء CRC" else "CRC Errors"
+
+    val wifiStatusTitle = if (isAr) "حالة الواي فاي والقناة" else "Wi-Fi & Channel"
+    fun connectedCount(n: Int) = if (isAr) "$n متصلين" else "$n connected"
+    val networkName = if (isAr) "اسم الشبكة" else "Network Name"
+    val currentChannel = if (isAr) "القناة الحالية" else "Current Channel"
+    val channelWidth = if (isAr) "عرض القناة" else "Channel Width"
+
+    val advisorWarn = if (isAr) "توصية لتحسين الواي فاي" else "Channel Optimization Recommended"
+    val advisorGood = if (isAr) "القناة الحالية ممتازة" else "Current Channel is Optimal"
+    val scanNeighbors = if (isAr) "فحص الجيران" else "Scan Neighbors"
+    fun switchTo(ch: Int) = if (isAr) "حوّل لـ Ch $ch" else "Switch to Ch $ch"
+    fun switchedMsg(ch: Int) = if (isAr) "تم تحويل القناة إلى Channel $ch (قد يفصل الواي فاي 5 ثواني)" else "Switched to Channel $ch (Wi-Fi may reconnect in ~5s)"
+    val switchFailed = if (isAr) "فشل تغيير القناة" else "Failed to change channel"
+
+    fun nonStandardReason(cur: Int, best: Int, bestCount: Int) = if (isAr)
+        "القناة الحالية ($cur) متداخلة مع قنوات أخرى؛ يُنصح بالتحويل إلى Channel $best (الشبكات القريبة: $bestCount)"
+    else
+        "Channel $cur overlaps adjacent channels; switch to Channel $best ($bestCount nearby networks)"
+
+    fun autoReason(best: Int) = if (isAr)
+        "القناة مضبوطة على Auto؛ أنسب قناة هادئة حالياً حسب شبكات الجيران هي Channel $best"
+    else
+        "Channel is set to Auto; clearest channel nearby right now is Channel $best"
+
+    fun crowdedReason(cur: Int, curCount: Int, best: Int, bestCount: Int) = if (isAr)
+        "القناة الحالية ($cur) مزدحمة ($curCount شبكات متداخلة) — Channel $best أهدأ ($bestCount شبكات)"
+    else
+        "Channel $cur is crowded ($curCount overlapping networks) — Channel $best is cleaner ($bestCount)"
+
+    fun optimalReason(cur: Int) = if (isAr)
+        "القناة الحالية ($cur) ممتازة وهادئة مقارنة بباقي القنوات"
+    else
+        "Channel $cur is already optimal with minimal interference"
+
+    fun noScanNonStd(cur: Int) = if (isAr)
+        "أنت حالياً على Channel $cur وهي قناة متداخلة. اضغط \"فحص الجيران\" لاختيار أنسب قناة بين 1 و 6 و 11."
+    else
+        "You are on overlapping Channel $cur. Tap \"Scan Neighbors\" to find the cleanest channel among 1, 6, and 11."
+
+    val noScanPrompt = if (isAr)
+        "اضغط \"فحص الجيران\" لقراءة زحمة شبكات الجيران حواليك بالموبايل."
+    else
+        "Tap \"Scan Neighbors\" to measure nearby Wi-Fi congestion."
+
+    val searchHint = if (isAr) "ابحث باسم الجهاز أو IP أو MAC..." else "Search by name, IP, or MAC..."
+    val filterAll = if (isAr) "الكل" else "All"
+    val filterOnline = if (isAr) "متصل الآن" else "Online"
+    val filterBlocked = if (isAr) "محظور" else "Blocked"
+    val macDisabledWarn = if (isAr) "تنبيه: MAC Filter معطّل حالياً في الراوتر (Disable)." else "Note: MAC Filter is currently disabled on the router."
+    val confirmBlockTitle = if (isAr) "تأكيد حظر الجهاز" else "Confirm Block Device"
+    fun confirmBlockMsg(name: String, mac: String) = if (isAr)
+        "هل أنت متأكد من حظر \"$name\" ($mac)؟\nلو ده موبايلك الحالي هيفصل الواي فاي فوراً."
+    else
+        "Block \"$name\" ($mac)?\nIf this is your current phone, Wi-Fi will disconnect immediately."
+    val blockBtn = if (isAr) "حظر" else "Block"
+    val cancelBtn = if (isAr) "إلغاء" else "Cancel"
+    fun blockedToast(name: String) = if (isAr) "تم حظر $name" else "Blocked $name"
+    fun allowedToast(name: String) = if (isAr) "تم السماح لـ $name" else "Allowed $name"
+    val cmdFailed = if (isAr) "فشل تنفيذ الأمر" else "Command failed"
+
+    val wifiBasicTitle = if (isAr) "اسم الشبكة والقناة (Channel)" else "Network Name & Channel"
+    val ssidLabel = if (isAr) "اسم شبكة الواي فاي (SSID)" else "Wi-Fi Name (SSID)"
+    val selectChannelHint = if (isAr) "اختر القناة (أفضل قنوات بدون تداخل: 1 ، 6 ، 11):" else "Select Channel (best non-overlapping: 1, 6, 11):"
+    val saveBasicBtn = if (isAr) "حفظ الاسم والقناة" else "Save Name & Channel"
+    val basicSaved = if (isAr) "تم حفظ الاسم والقناة بنجاح (الواي فاي بيعيد التشغيل)" else "SSID & Channel saved (Wi-Fi restarting)"
+    val basicFailed = if (isAr) "فشل حفظ إعدادات الواي فاي" else "Failed to save Wi-Fi settings"
+
+    val wifiPassTitle = if (isAr) "تغيير باسورد الواي فاي" else "Change Wi-Fi Password"
+    val newPassLabel = if (isAr) "كلمة المرور الجديدة (8 أحرف على الأقل)" else "New Password (8–63 characters)"
+    val changePassBtn = if (isAr) "تغيير باسورد الواي فاي" else "Change Wi-Fi Password"
+    val confirmPassTitle = if (isAr) "تأكيد تغيير الباسورد" else "Confirm Password Change"
+    val confirmPassMsg = if (isAr)
+        "بعد حفظ الباسورد الجديد، كل الأجهزة هتفصل وهتحتاج تدخل الباسورد الجديد عشان تتصل بالواي فاي."
+    else
+        "All devices will disconnect after saving and will need the new password to reconnect."
+    val confirmBtn = if (isAr) "تأكيد التغيير" else "Confirm"
+    val passSaved = if (isAr) "تم تغيير باسورد الواي فاي بنجاح" else "Wi-Fi password updated"
+    val passFailed = if (isAr) "فشل تغيير الباسورد" else "Failed to change password"
+}
 
 // ==================== Data Models ====================
 
@@ -64,14 +204,12 @@ data class DslStats(
     val maxUpKbps: Int,
     val snrDown: String,
     val snrUp: String,
-    val attnDown: String,
-    val attnUp: String,
     val crcErrors: String
 )
 
 data class WifiSettings(
     val ssid: String,
-    val configuredChannel: Int, // 0 = Auto, 1..11
+    val configuredChannel: Int,
     val currentChannel: Int,
     val band: Int,
     val chanWid: Int,
@@ -84,8 +222,7 @@ data class ChannelReport(
     val countsByChannel: Map<Int, Int>,
     val recommendedChannel: Int,
     val shouldChange: Boolean,
-    val reason: String,
-    val scannedNeighbors: Int
+    val reason: String
 )
 
 private data class AclState(
@@ -128,7 +265,7 @@ class RouterClient(private val baseUrl: String = "http://192.168.1.1") {
             .build()
         val html = http.newCall(req).execute().use { it.body?.string().orEmpty() }
         if (html.contains("login.cgi", ignoreCase = true) || html.contains("login.htm", ignoreCase = true)) {
-            throw IllegalStateException("انتهت الجلسة، سجل دخول مرة تانية")
+            throw IllegalStateException("SESSION_EXPIRED")
         }
         return html
     }
@@ -179,8 +316,6 @@ class RouterClient(private val baseUrl: String = "http://192.168.1.1") {
             maxUpKbps = extractKbps("Attainable Up Stream"),
             snrDown = extractRow("SNR Margin Down Stream").ifEmpty { "-" },
             snrUp = extractRow("SNR Margin Up Stream").ifEmpty { "-" },
-            attnDown = extractRow("Attenuation Down Stream").ifEmpty { "-" },
-            attnUp = extractRow("Attenuation Up Stream").ifEmpty { "-" },
             crcErrors = extractRow("CRC Errors").ifEmpty { "0" }
         )
     }
@@ -252,7 +387,7 @@ class RouterClient(private val baseUrl: String = "http://192.168.1.1") {
     fun updateWifiBasic(current: WifiSettings, newSsid: String, newChannel: Int): Boolean {
         val trimmedSsid = newSsid.trim()
         if (trimmedSsid.isEmpty() || trimmedSsid.length > 32) {
-            throw IllegalArgumentException("اسم الشبكة لازم يكون بين 1 و 32 حرف")
+            throw IllegalArgumentException("SSID must be 1–32 characters")
         }
 
         val (basicRates, operRates) = computeRates(current.band)
@@ -289,7 +424,7 @@ class RouterClient(private val baseUrl: String = "http://192.168.1.1") {
 
     fun updateWifiPassword(current: WifiSettings, newPass: String): Boolean {
         if (newPass.length < 8 || newPass.length > 63) {
-            throw IllegalArgumentException("باسورد الواي فاي لازم يكون من 8 إلى 63 حرف")
+            throw IllegalArgumentException("Password must be 8–63 characters")
         }
 
         val methodToUse = if (current.securityMethod >= 2) current.securityMethod else 6
@@ -404,7 +539,7 @@ class RouterClient(private val baseUrl: String = "http://192.168.1.1") {
     fun setBlocked(mac: String, block: Boolean): Boolean {
         val acl = getAclState()
         if (acl.mode == 0) {
-            throw IllegalStateException("وضع MAC Filter معطّل (Disable) في الراوتر")
+            throw IllegalStateException("MAC Filter is disabled on router")
         }
 
         val plainMac = mac.toPlainMac()
@@ -458,7 +593,12 @@ private fun freqTo24GHzChannel(freqMhz: Int): Int? = when {
 }
 
 @Suppress("DEPRECATION")
-fun analyzeWifiChannels(context: Context, ownSsid: String, currentChannel: Int): ChannelReport? {
+private fun analyzeWifiChannels(
+    context: Context,
+    ownSsid: String,
+    currentChannel: Int,
+    s: Strings
+): ChannelReport? {
     val hasPerm = ContextCompat.checkSelfPermission(
         context,
         Manifest.permission.ACCESS_FINE_LOCATION
@@ -507,19 +647,19 @@ fun analyzeWifiChannels(context: Context, ownSsid: String, currentChannel: Int):
     when {
         isNonStandard -> {
             shouldChange = true
-            reason = "القناة الحالية ($currentChannel) متداخلة مع قنوات أخرى؛ يُنصح بالتحويل إلى Channel $bestChannel (عدد الشبكات القريبة: $bestDirect)"
+            reason = s.nonStandardReason(currentChannel, bestChannel, bestDirect)
         }
         currentChannel == 0 -> {
             shouldChange = true
-            reason = "القناة مضبوطة على Auto؛ أنسب قناة هادئة حالياً حسب شبكات الجيران هي Channel $bestChannel"
+            reason = s.autoReason(bestChannel)
         }
         bestChannel != currentChannel && currentScore > bestScore * 1.3 + 20 -> {
             shouldChange = true
-            reason = "القناة الحالية ($currentChannel) مزدحمة ($currentDirect شبكات متداخلة) — Channel $bestChannel أهدأ ($bestDirect شبكات)"
+            reason = s.crowdedReason(currentChannel, currentDirect, bestChannel, bestDirect)
         }
         else -> {
             shouldChange = false
-            reason = "القناة الحالية ($currentChannel) ممتازة وهادئة مقارنة بباقي القنوات"
+            reason = s.optimalReason(currentChannel)
         }
     }
 
@@ -527,8 +667,7 @@ fun analyzeWifiChannels(context: Context, ownSsid: String, currentChannel: Int):
         countsByChannel = directCounts,
         recommendedChannel = bestChannel,
         shouldChange = shouldChange,
-        reason = reason,
-        scannedNeighbors = neighbors.size
+        reason = reason
     )
 }
 
@@ -565,7 +704,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors) {
+            MaterialTheme(
+                colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors,
+                typography = AppTypography
+            ) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     RouterApp()
                 }
@@ -576,16 +718,18 @@ class MainActivity : ComponentActivity() {
 
 // ==================== Main App UI ====================
 
-private enum class AppTab(val label: String, val icon: ImageVector) {
-    DASHBOARD("الرئيسية", Icons.Default.Speed),
-    DEVICES("الأجهزة", Icons.Default.Devices),
-    WIFI("الواي فاي", Icons.Default.Wifi)
+private enum class AppTab(val icon: ImageVector) {
+    DASHBOARD(Icons.Default.Speed),
+    DEVICES(Icons.Default.Devices),
+    WIFI(Icons.Default.Wifi)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RouterApp() {
     val context = LocalContext.current
+    val isArabic = Locale.getDefault().language == "ar"
+    val s = remember(isArabic) { Strings(isArabic) }
     val prefs = remember { context.getSharedPreferences("router_prefs", Context.MODE_PRIVATE) }
     val client = remember { RouterClient() }
     val scope = rememberCoroutineScope()
@@ -609,10 +753,13 @@ fun RouterApp() {
         scope.launch { snackbarHostState.showSnackbar(msg) }
     }
 
+    fun formatErr(e: Exception): String =
+        if (e.message == "SESSION_EXPIRED") s.sessionExpired else (e.message ?: "Error")
+
     fun runChannelScan(wifi: WifiSettings?) {
         val currentCh = wifi?.currentChannel ?: 0
         val ownSsid = wifi?.ssid.orEmpty()
-        channelReport = analyzeWifiChannels(context, ownSsid, currentCh)
+        channelReport = analyzeWifiChannels(context, ownSsid, currentCh, s)
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -620,9 +767,9 @@ fun RouterApp() {
     ) { granted ->
         if (granted) {
             runChannelScan(wifiSettings)
-            showMessage("تم فحص القنوات بنجاح")
+            showMessage(s.scanDone)
         } else {
-            showMessage("محتاجين إذن الموقع عشان أندرويد يسمح بفحص شبكات الجيران")
+            showMessage(s.locationNeeded)
         }
     }
 
@@ -652,10 +799,10 @@ fun RouterApp() {
                     refreshAll()
                     loggedIn = true
                 } else {
-                    loginError = "اسم المستخدم أو كلمة المرور غير صحيحة"
+                    loginError = s.badCreds
                 }
             } catch (e: Exception) {
-                loginError = "تعذر الاتصال بالراوتر: ${e.message}"
+                loginError = s.connErr(e.message)
             } finally {
                 loading = false
             }
@@ -664,6 +811,7 @@ fun RouterApp() {
 
     if (!loggedIn) {
         LoginScreen(
+            s = s,
             user = user,
             pass = pass,
             rememberCreds = rememberCreds,
@@ -683,10 +831,11 @@ fun RouterApp() {
             TopAppBar(
                 title = {
                     Column {
-                        Text("Nasr's home router", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(s.appTitle, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         val onlineCount = devices.count { it.onlineNow }
+                        val downText = dslStats?.let { formatMbps(it.downKbps) } ?: "-"
                         Text(
-                            "متصل واي فاي: $onlineCount • سرعة ${dslStats?.let { formatMbps(it.downKbps) } ?: "-"} Mbps",
+                            s.subtitle(onlineCount, downText),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -700,20 +849,20 @@ fun RouterApp() {
                                 loading = true
                                 try {
                                     refreshAll()
-                                    showMessage("تم تحديث البيانات")
+                                    showMessage(s.refreshed)
                                 } catch (e: Exception) {
-                                    showMessage("خطأ: ${e.message}")
-                                    if (e.message?.contains("الجلسة") == true) loggedIn = false
+                                    showMessage(formatErr(e))
+                                    if (e.message == "SESSION_EXPIRED") loggedIn = false
                                 } finally {
                                     loading = false
                                 }
                             }
                         }
                     ) {
-                        Icon(Icons.Default.Refresh, contentDescription = "تحديث")
+                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
                     }
                     IconButton(onClick = { loggedIn = false }) {
-                        Icon(Icons.Default.PowerSettingsNew, contentDescription = "خروج")
+                        Icon(Icons.Default.PowerSettingsNew, contentDescription = "Logout")
                     }
                 }
             )
@@ -721,11 +870,16 @@ fun RouterApp() {
         bottomBar = {
             NavigationBar {
                 AppTab.entries.forEach { tab ->
+                    val label = when (tab) {
+                        AppTab.DASHBOARD -> s.tabDashboard
+                        AppTab.DEVICES -> s.tabDevices
+                        AppTab.WIFI -> s.tabWifi
+                    }
                     NavigationBarItem(
                         selected = activeTab == tab,
                         onClick = { activeTab = tab },
-                        icon = { Icon(tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label) }
+                        icon = { Icon(tab.icon, contentDescription = label) },
+                        label = { Text(label) }
                     )
                 }
             }
@@ -738,6 +892,7 @@ fun RouterApp() {
 
             when (activeTab) {
                 AppTab.DASHBOARD -> DashboardTab(
+                    s = s,
                     dsl = dslStats,
                     wifi = wifiSettings,
                     report = channelReport,
@@ -748,7 +903,7 @@ fun RouterApp() {
                         ) == PackageManager.PERMISSION_GRANTED
                         if (hasPerm) {
                             runChannelScan(wifiSettings)
-                            showMessage("تم تحديث فحص القنوات")
+                            showMessage(s.scanDone)
                         } else {
                             permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
                         }
@@ -762,13 +917,13 @@ fun RouterApp() {
                                     client.updateWifiBasic(current, current.ssid, targetCh)
                                 }
                                 if (ok) {
-                                    showMessage("تم تحويل القناة إلى Channel $targetCh (قد يفصل الواي فاي 5 ثواني)")
+                                    showMessage(s.switchedMsg(targetCh))
                                     runCatching { refreshAll() }
                                 } else {
-                                    showMessage("فشل تغيير القناة")
+                                    showMessage(s.switchFailed)
                                 }
                             } catch (e: Exception) {
-                                showMessage("خطأ: ${e.message}")
+                                showMessage(formatErr(e))
                             } finally {
                                 loading = false
                             }
@@ -777,6 +932,7 @@ fun RouterApp() {
                 )
 
                 AppTab.DEVICES -> DevicesTab(
+                    s = s,
                     devices = devices,
                     aclMode = aclMode,
                     onToggleBlock = { device, want ->
@@ -789,18 +945,19 @@ fun RouterApp() {
                                     devices = devices.map {
                                         if (it.mac == device.mac) it.copy(blocked = want) else it
                                     }
-                                    showMessage(if (want) "تم حظر ${device.name}" else "تم السماح لـ ${device.name}")
+                                    showMessage(if (want) s.blockedToast(device.name) else s.allowedToast(device.name))
                                 } else {
-                                    showMessage("فشل تنفيذ الأمر")
+                                    showMessage(s.cmdFailed)
                                 }
                             } catch (e: Exception) {
-                                showMessage("خطأ: ${e.message}")
+                                showMessage(formatErr(e))
                             }
                         }
                     }
                 )
 
                 AppTab.WIFI -> WifiSettingsTab(
+                    s = s,
                     wifi = wifiSettings,
                     loading = loading,
                     onSaveBasic = { newSsid, newChan ->
@@ -812,13 +969,13 @@ fun RouterApp() {
                                     client.updateWifiBasic(current, newSsid, newChan)
                                 }
                                 if (ok) {
-                                    showMessage("تم حفظ الاسم والقناة بنجاح (الواي فاي بيعيد التشغيل)")
+                                    showMessage(s.basicSaved)
                                     runCatching { refreshAll() }
                                 } else {
-                                    showMessage("فشل حفظ إعدادات الواي فاي")
+                                    showMessage(s.basicFailed)
                                 }
                             } catch (e: Exception) {
-                                showMessage("خطأ: ${e.message}")
+                                showMessage(formatErr(e))
                             } finally {
                                 loading = false
                             }
@@ -833,13 +990,13 @@ fun RouterApp() {
                                     client.updateWifiPassword(current, newPass)
                                 }
                                 if (ok) {
-                                    showMessage("تم تغيير باسورد الواي فاي بنجاح")
+                                    showMessage(s.passSaved)
                                     runCatching { refreshAll() }
                                 } else {
-                                    showMessage("فشل تغيير الباسورد")
+                                    showMessage(s.passFailed)
                                 }
                             } catch (e: Exception) {
-                                showMessage("خطأ: ${e.message}")
+                                showMessage(formatErr(e))
                             } finally {
                                 loading = false
                             }
@@ -854,7 +1011,8 @@ fun RouterApp() {
 // ==================== Login Screen ====================
 
 @Composable
-fun LoginScreen(
+private fun LoginScreen(
+    s: Strings,
     user: String,
     pass: String,
     rememberCreds: Boolean,
@@ -893,13 +1051,13 @@ fun LoginScreen(
                     )
                 }
 
-                Text("Nasr's home router", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("اتصل بشبكة الواي فاي ثم سجل الدخول", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(s.appTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(s.loginSubtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
                 OutlinedTextField(
                     value = user,
                     onValueChange = onUserChange,
-                    label = { Text("اسم المستخدم") },
+                    label = { Text(s.username) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -908,7 +1066,7 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = pass,
                     onValueChange = onPassChange,
-                    label = { Text("كلمة مرور الراوتر") },
+                    label = { Text(s.routerPassword) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     visualTransformation = if (showPass) VisualTransformation.None else PasswordVisualTransformation(),
@@ -928,7 +1086,7 @@ fun LoginScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Checkbox(checked = rememberCreds, onCheckedChange = onRememberChange)
-                    Text("حفظ كلمة المرور على الموبايل", style = MaterialTheme.typography.bodyMedium)
+                    Text(s.rememberPassword, style = MaterialTheme.typography.bodyMedium)
                 }
 
                 if (error.isNotEmpty()) {
@@ -945,7 +1103,7 @@ fun LoginScreen(
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                         Spacer(Modifier.width(8.dp))
                     }
-                    Text(if (loading) "جاري الاتصال..." else "تسجيل الدخول")
+                    Text(if (loading) s.connecting else s.signIn)
                 }
             }
         }
@@ -955,7 +1113,8 @@ fun LoginScreen(
 // ==================== Tab 1: Dashboard ====================
 
 @Composable
-fun DashboardTab(
+private fun DashboardTab(
+    s: Strings,
     dsl: DslStats?,
     wifi: WifiSettings?,
     report: ChannelReport?,
@@ -970,13 +1129,12 @@ fun DashboardTab(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1) DSL Speed Card
         Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Speed, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(8.dp))
-                    Text("سرعة وجودة خط الإنترنت", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(s.lineTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     val isShowtime = dsl?.status?.contains("SHOWTIME", ignoreCase = true) == true
                     Surface(
                         color = if (isShowtime) Color(0xFF1B5E20).copy(alpha = 0.14f) else MaterialTheme.colorScheme.errorContainer,
@@ -996,17 +1154,17 @@ fun DashboardTab(
                     SpeedBox(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Default.ArrowDownward,
-                        title = "التحميل (Download)",
+                        title = s.download,
                         speed = "${dsl?.let { formatMbps(it.downKbps) } ?: "-"} Mbps",
-                        sub = "أقصى تحمل: ${dsl?.let { formatMbps(it.maxDownKbps) } ?: "-"} Mbps",
+                        sub = s.maxCap(dsl?.let { formatMbps(it.maxDownKbps) } ?: "-"),
                         accent = MaterialTheme.colorScheme.primary
                     )
                     SpeedBox(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Default.ArrowUpward,
-                        title = "الرفع (Upload)",
+                        title = s.upload,
                         speed = "${dsl?.let { formatMbps(it.upKbps) } ?: "-"} Mbps",
-                        sub = "أقصى تحمل: ${dsl?.let { formatMbps(it.maxUpKbps) } ?: "-"} Mbps",
+                        sub = s.maxCap(dsl?.let { formatMbps(it.maxUpKbps) } ?: "-"),
                         accent = MaterialTheme.colorScheme.secondary
                     )
                 }
@@ -1014,32 +1172,30 @@ fun DashboardTab(
                 HorizontalDivider()
 
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    MiniStat("النوع", dsl?.mode?.substringBefore(" ") ?: "-")
+                    MiniStat(s.lineMode, dsl?.mode?.substringBefore(" ") ?: "-")
                     MiniStat("SNR (D/U)", "${dsl?.snrDown ?: "-"} / ${dsl?.snrUp ?: "-"}")
-                    MiniStat("الأخطاء CRC", dsl?.crcErrors ?: "0")
+                    MiniStat(s.crcErrors, dsl?.crcErrors ?: "0")
                 }
             }
         }
 
-        // 2) Wi-Fi & Channel Recommendation Card
         Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Wifi, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(8.dp))
-                    Text("حالة الواي فاي والقناة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Text("$deviceCount متصلين", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    Text(s.wifiStatusTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(s.connectedCount(deviceCount), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 }
 
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    MiniStat("اسم الشبكة", wifi?.ssid?.ifEmpty { "-" } ?: "-")
-                    MiniStat("القناة الحالية", "Channel ${wifi?.currentChannel ?: "-"}")
-                    MiniStat("عرض القناة", when (wifi?.chanWid) { 0 -> "20 MHz"; 1 -> "40 MHz"; else -> "20/40 MHz" })
+                    MiniStat(s.networkName, wifi?.ssid?.ifEmpty { "-" } ?: "-")
+                    MiniStat(s.currentChannel, "Ch ${wifi?.currentChannel ?: "-"}")
+                    MiniStat(s.channelWidth, when (wifi?.chanWid) { 0 -> "20 MHz"; 1 -> "40 MHz"; else -> "20/40 MHz" })
                 }
 
                 HorizontalDivider()
 
-                // Channel Advisor Box
                 val currentCh = wifi?.currentChannel ?: 0
                 val fallbackNonStandard = currentCh !in listOf(1, 6, 11) && currentCh != 0
                 val showWarning = report?.shouldChange ?: fallbackNonStandard
@@ -1059,18 +1215,14 @@ fun DashboardTab(
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = if (showWarning) "توصية لتحسين الواي فاي" else "القناة الحالية ممتازة",
+                                text = if (showWarning) s.advisorWarn else s.advisorGood,
                                 fontWeight = FontWeight.Bold,
                                 color = if (showWarning) Color(0xFFE65100) else Color(0xFF2E7D32)
                             )
                         }
 
                         Text(
-                            text = report?.reason ?: if (fallbackNonStandard) {
-                                "أنت حالياً على Channel $currentCh وهي قناة متداخلة مع قنوات أخرى. اضغط \"فحص الجيران\" لاختيار أنسب قناة بين 1 و 6 و 11."
-                            } else {
-                                "اضغط \"فحص الجيران\" لقراءة زحمة شبكات الجيران حواليك بالموبايل."
-                            },
+                            text = report?.reason ?: if (fallbackNonStandard) s.noScanNonStd(currentCh) else s.noScanPrompt,
                             style = MaterialTheme.typography.bodySmall
                         )
 
@@ -1091,14 +1243,14 @@ fun DashboardTab(
                             OutlinedButton(onClick = onScanChannels, modifier = Modifier.weight(1f)) {
                                 Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("فحص الجيران")
+                                Text(s.scanNeighbors)
                             }
                             if (showWarning) {
                                 Button(
                                     onClick = { onApplyRecommendedChannel(recCh) },
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("حوّل لـ Ch $recCh")
+                                    Text(s.switchTo(recCh))
                                 }
                             }
                         }
@@ -1145,14 +1297,13 @@ private fun MiniStat(label: String, value: String) {
 
 // ==================== Tab 2: Devices ====================
 
-private enum class DeviceFilter(val label: String) {
-    ALL("الكل"),
-    ONLINE("متصل الآن"),
-    BLOCKED("محظور")
+private enum class DeviceFilter {
+    ALL, ONLINE, BLOCKED
 }
 
 @Composable
-fun DevicesTab(
+private fun DevicesTab(
+    s: Strings,
     devices: List<Device>,
     aclMode: Int,
     onToggleBlock: (Device, Boolean) -> Unit
@@ -1181,7 +1332,7 @@ fun DevicesTab(
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            placeholder = { Text("ابحث باسم الجهاز أو IP أو MAC...") },
+            placeholder = { Text(s.searchHint) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             trailingIcon = {
                 if (query.isNotEmpty()) {
@@ -1205,10 +1356,15 @@ fun DevicesTab(
                     DeviceFilter.ONLINE -> devices.count { it.onlineNow }
                     DeviceFilter.BLOCKED -> devices.count { it.blocked }
                 }
+                val label = when (f) {
+                    DeviceFilter.ALL -> s.filterAll
+                    DeviceFilter.ONLINE -> s.filterOnline
+                    DeviceFilter.BLOCKED -> s.filterBlocked
+                }
                 FilterChip(
                     selected = filter == f,
                     onClick = { filter = f },
-                    label = { Text("${f.label} ($count)") }
+                    label = { Text("$label ($count)") }
                 )
             }
         }
@@ -1220,7 +1376,7 @@ fun DevicesTab(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
             ) {
                 Text(
-                    "تنبيه: MAC Filter معطّل حالياً في الراوتر (Disable).",
+                    s.macDisabledWarn,
                     color = MaterialTheme.colorScheme.onErrorContainer,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(10.dp)
@@ -1290,10 +1446,8 @@ fun DevicesTab(
     pendingConfirm?.let { (dev, want) ->
         AlertDialog(
             onDismissRequest = { pendingConfirm = null },
-            title = { Text("تأكيد حظر الجهاز") },
-            text = {
-                Text("هل أنت متأكد من حظر \"${dev.name}\" (${dev.mac})؟\nلو ده موبايلك الحالي هيفصل الواي فاي فوراً.")
-            },
+            title = { Text(s.confirmBlockTitle) },
+            text = { Text(s.confirmBlockMsg(dev.name, dev.mac)) },
             confirmButton = {
                 Button(
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
@@ -1301,10 +1455,10 @@ fun DevicesTab(
                         pendingConfirm = null
                         onToggleBlock(dev, want)
                     }
-                ) { Text("حظر") }
+                ) { Text(s.blockBtn) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingConfirm = null }) { Text("إلغاء") }
+                TextButton(onClick = { pendingConfirm = null }) { Text(s.cancelBtn) }
             }
         )
     }
@@ -1313,7 +1467,8 @@ fun DevicesTab(
 // ==================== Tab 3: Wi-Fi Settings ====================
 
 @Composable
-fun WifiSettingsTab(
+private fun WifiSettingsTab(
+    s: Strings,
     wifi: WifiSettings?,
     loading: Boolean,
     onSaveBasic: (String, Int) -> Unit,
@@ -1332,25 +1487,24 @@ fun WifiSettingsTab(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // SSID & Channel Card
         Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(8.dp))
-                    Text("اسم الشبكة والقناة (Channel)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(s.wifiBasicTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
 
                 OutlinedTextField(
                     value = ssid,
                     onValueChange = { ssid = it },
-                    label = { Text("اسم شبكة الواي فاي (SSID)") },
+                    label = { Text(s.ssidLabel) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Text("اختر القناة (أفضل قنوات بدون تداخل: 1 ، 6 ، 11):", style = MaterialTheme.typography.labelMedium)
+                Text(s.selectChannelHint, style = MaterialTheme.typography.labelMedium)
 
                 val channels = listOf(0) + (1..11).toList()
                 Row(
@@ -1377,24 +1531,23 @@ fun WifiSettingsTab(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth().height(48.dp)
                 ) {
-                    Text("حفظ الاسم والقناة")
+                    Text(s.saveBasicBtn)
                 }
             }
         }
 
-        // Password Card
         Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(8.dp))
-                    Text("تغيير باسورد الواي فاي", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(s.wifiPassTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
 
                 OutlinedTextField(
                     value = newPass,
                     onValueChange = { newPass = it },
-                    label = { Text("كلمة المرور الجديدة (8 أحرف على الأقل)") },
+                    label = { Text(s.newPassLabel) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     visualTransformation = if (showPass) VisualTransformation.None else PasswordVisualTransformation(),
@@ -1416,7 +1569,7 @@ fun WifiSettingsTab(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth().height(48.dp)
                 ) {
-                    Text("تغيير باسورد الواي فاي")
+                    Text(s.changePassBtn)
                 }
             }
         }
@@ -1425,17 +1578,17 @@ fun WifiSettingsTab(
     if (confirmPassDialog) {
         AlertDialog(
             onDismissRequest = { confirmPassDialog = false },
-            title = { Text("تأكيد تغيير الباسورد") },
-            text = { Text("بعد حفظ الباسورد الجديد، كل الأجهزة هتفصل وهتحتاج تدخل الباسورد الجديد عشان تتصل بالواي فاي.") },
+            title = { Text(s.confirmPassTitle) },
+            text = { Text(s.confirmPassMsg) },
             confirmButton = {
                 Button(onClick = {
                     confirmPassDialog = false
                     onSavePassword(newPass)
                     newPass = ""
-                }) { Text("تأكيد التغيير") }
+                }) { Text(s.confirmBtn) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmPassDialog = false }) { Text("إلغاء") }
+                TextButton(onClick = { confirmPassDialog = false }) { Text(s.cancelBtn) }
             }
         )
     }
