@@ -5,7 +5,9 @@
     <application
         android:usesCleartextTraffic="true"
         android:allowBackup="true"
-        android:label="Router Control"
+        android:icon="@drawable/ic_launcher"
+        android:roundIcon="@drawable/ic_launcher"
+        android:label="Nasr's home router"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
             android:name=".MainActivity"

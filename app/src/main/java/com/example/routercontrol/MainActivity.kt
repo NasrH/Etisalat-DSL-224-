@@ -245,6 +245,7 @@ fun RouterScreen() {
         Modifier.padding(16.dp).fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        Text("Nasr's home router", style = MaterialTheme.typography.titleLarge)
         OutlinedTextField(
             value = user,
             onValueChange = { user = it },
